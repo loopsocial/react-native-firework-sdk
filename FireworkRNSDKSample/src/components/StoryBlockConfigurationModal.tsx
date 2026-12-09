@@ -84,6 +84,7 @@ type StoryBlockConfigurationFormData = {
   isArrowButtonVisible?: boolean;
   isFullscreenArrowButtonVisible?: boolean;
   showMoreButton?: boolean;
+  enableLivestreamRedesign?: boolean;
   shareButtonPosition?: number;
   handleAppearanceManually?: boolean;
 };
@@ -400,6 +401,10 @@ const StoryBlockConfigurationModal = ({
 
         setValue('showMoreButton', configuration.showMoreButton);
         setValue(
+          'enableLivestreamRedesign',
+          configuration.enableLivestreamRedesign
+        );
+        setValue(
           'handleAppearanceManually',
           configuration.handleAppearanceManually
         );
@@ -571,6 +576,10 @@ const StoryBlockConfigurationModal = ({
 
       if (typeof data.showMoreButton === 'boolean') {
         configuration.showMoreButton = data.showMoreButton;
+      }
+
+      if (typeof data.enableLivestreamRedesign === 'boolean') {
+        configuration.enableLivestreamRedesign = data.enableLivestreamRedesign;
       }
 
       if (typeof data.handleAppearanceManually === 'boolean') {
@@ -758,6 +767,24 @@ const StoryBlockConfigurationModal = ({
               );
             }}
             name="showMoreButton"
+          />
+        </View>
+      </View>
+      <View style={styles.formItemRow}>
+        <View style={{ ...styles.formItem }}>
+          <Controller
+            control={control}
+            render={({ field: { onChange, value } }) => {
+              return (
+                <CheckBox
+                  center
+                  title={`Enable livestream${'\n'}redesign`}
+                  checked={value}
+                  onPress={() => onChange(!value)}
+                />
+              );
+            }}
+            name="enableLivestreamRedesign"
           />
         </View>
       </View>

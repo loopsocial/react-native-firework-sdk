@@ -13,6 +13,8 @@ import type {
   ClickProductCallback,
   SDKInitCallback,
   CustomLinkInteractionClickCallback,
+  PlayerDeckAddToCartCallback,
+  PlayerDeckAddToCartEvent,
 } from 'react-native-firework-sdk';
 import FireworkSDK from 'react-native-firework-sdk';
 import * as RootNavigation from '../RootNavigation';
@@ -23,11 +25,34 @@ import ShopifyClient from './ShopifyClient';
 import { shopifyDomain } from '../config/Shopify.json';
 import type { RootStackParamList } from '../screens/paramList/RootStackParamList';
 import { Platform } from 'react-native';
+import Toast from 'react-native-root-toast';
+import {
+  type PlayerDeckAddToCartTestResult,
+  playerDeckAddToCartTestResultUsesDelay,
+} from '../models/PlayerDeckAddToCartTestResult';
 import FWExampleLoggerUtil from './FWExampleLoggerUtil';
 import FWLoggerUtil from '../../../src/utils/FWLoggerUtil';
 
 export default class HostAppService {
   private static _instance?: HostAppService;
+
+  public static readonly defaultPlayerDeckAddToCartTestResult: PlayerDeckAddToCartTestResult =
+    'shopify';
+  public static readonly defaultPlayerDeckAddToCartTestDelayMs = 2000;
+
+  /**
+   * How onPlayerDeckAddToCart answers the SDK. Set from the Player Deck
+   * configuration modal so QA can force a result without Shopify data.
+   */
+  public playerDeckAddToCartTestResult: PlayerDeckAddToCartTestResult =
+    HostAppService.defaultPlayerDeckAddToCartTestResult;
+
+  /**
+   * Simulated request latency for the forced results, so the deck's loading
+   * state is visible.
+   */
+  public playerDeckAddToCartTestDelayMs =
+    HostAppService.defaultPlayerDeckAddToCartTestDelayMs;
 
   public onSDKInit?: SDKInitCallback = (event) => {
     FWExampleLoggerUtil.log({ shouldCache: true }, 'onSDKInit', event);
@@ -145,6 +170,98 @@ export default class HostAppService {
       return {
         res: 'success',
       };
+    }
+  };
+
+  public onPlayerDeckAddToCart: PlayerDeckAddToCartCallback = async (
+    event: PlayerDeckAddToCartEvent
+  ) => {
+    const testResult = this.playerDeckAddToCartTestResult;
+    const testDelayMs = this.playerDeckAddToCartTestDelayMs;
+    FWExampleLoggerUtil.log(
+      { shouldCache: true },
+      'onPlayerDeckAddToCart event',
+      event,
+      'component type',
+      FireworkSDK.getInstance().getComponentType(event.video.feedId ?? ''),
+      'testResult',
+      testResult,
+      'testDelayMs',
+      testDelayMs
+    );
+
+    if (playerDeckAddToCartTestResultUsesDelay(testResult)) {
+      await new Promise((resolve) => setTimeout(resolve, testDelayMs));
+    }
+
+    switch (testResult) {
+      case 'noResponse':
+        // Leave the request unanswered on purpose: the native SDK releases the
+        // card after its 10 s watchdog, which is the path under test.
+        FWExampleLoggerUtil.log(
+          { shouldCache: true },
+          'onPlayerDeckAddToCart: not answering (No Response mode)'
+        );
+        return new Promise<never>(() => {});
+      case 'success':
+        // Bypass Shopify but still touch the local cart so the cart badge and
+        // cart screen can be verified alongside the deck button state.
+        store.dispatch(
+          addCartItem({
+            productId: event.productId,
+            unitId: event.unitId,
+            name: `Deck product ${event.productId}`,
+            description: `Unit ${event.unitId}`,
+          })
+        );
+        Toast.show('Add to cart successfully (forced)');
+        return 'success';
+      case 'failure':
+        Toast.show('Add to cart failed (forced)');
+        return 'failure';
+      case 'shopify':
+        break;
+    }
+
+    try {
+      const shopifyProduct = await ShopifyClient.getInstance().fetchProduct(
+        event.productId
+      );
+      const variant = shopifyProduct?.variants.find(
+        (v) => ShopifyClient.getInstance().parseId(`${v.id}`) === event.unitId
+      );
+      if (!shopifyProduct || !variant) {
+        FWExampleLoggerUtil.log(
+          { shouldCache: true },
+          'onPlayerDeckAddToCart: product or variant not found in Shopify'
+        );
+        return 'failure';
+      }
+
+      const { amount, currencyCode }: { amount: string; currencyCode: string } =
+        (variant as any).priceV2;
+      store.dispatch(
+        addCartItem({
+          productId: event.productId,
+          unitId: event.unitId,
+          name: shopifyProduct.title,
+          price: {
+            amount: amount ? parseFloat(amount) : 0,
+            currencyCode,
+          },
+          description: variant.title,
+          imageURL: variant.image.src,
+        })
+      );
+      Toast.show('Add to cart successfully');
+      return 'success';
+    } catch (e) {
+      FWExampleLoggerUtil.log(
+        { shouldCache: true },
+        'onPlayerDeckAddToCart fetchProduct error',
+        e
+      );
+      return 'failure';
     }
   };
 

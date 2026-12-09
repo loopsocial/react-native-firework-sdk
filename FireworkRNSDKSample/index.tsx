@@ -38,6 +38,11 @@ FireworkSDK.getInstance().onVideoFeedClick =
 FireworkSDK.getInstance().shopping.onShoppingCTA =
   HostAppService.getInstance().onShopNow;
 
+// Must be set before a Player Deck renders: the deck decides whether to show
+// its one-tap Add to Cart button when each card binds.
+FireworkSDK.getInstance().shopping.onPlayerDeckAddToCart =
+  HostAppService.getInstance().onPlayerDeckAddToCart;
+
 FireworkSDK.getInstance().shopping.onCustomClickCartIcon =
   HostAppService.getInstance().onCustomClickCartIcon;
 

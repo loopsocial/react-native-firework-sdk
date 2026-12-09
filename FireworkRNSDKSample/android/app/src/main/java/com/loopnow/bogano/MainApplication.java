@@ -18,7 +18,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 
 import com.firework.imageloading.glide.GlideImageLoaderFactory;
-import com.firework.livestream.multihost.MultiHostLivestreamPlayerInitializer;
 import com.firework.livestream.singlehost.SingleHostLivestreamPlayerInitializer;
 import com.fireworksdk.bridge.models.FWSDKInitOptionsModel;
 import com.fireworksdk.bridge.models.enums.FWPlayerLaunchBehavior;
@@ -117,7 +116,6 @@ public class MainApplication extends Application implements ReactApplication {
     initializeFlipper(this, getReactNativeHost().getReactInstanceManager()); // Remove this line if you don't want Flipper enabled
 
     FWReactNativeSDK.INSTANCE.addLivestreamPlayerInitializer(new SingleHostLivestreamPlayerInitializer());
-    FWReactNativeSDK.INSTANCE.addLivestreamPlayerInitializer(new MultiHostLivestreamPlayerInitializer());
 
     FWReactNativeSDK.INSTANCE.setImageLoader(GlideImageLoaderFactory.INSTANCE.createInstance(this));
     FWReactNativeSDK.INSTANCE.setLanguageSwitchingBehavior(FWSwitchLanguageBehavior.NotRestartingActivity);

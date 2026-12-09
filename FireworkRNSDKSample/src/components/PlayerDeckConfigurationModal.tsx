@@ -11,11 +11,17 @@ import {
   View,
 } from 'react-native';
 import { Button, CheckBox, Slider } from 'react-native-elements';
-import type {
-  PlayerDeckConfiguration,
-  PlayerDeckMuteState,
+import FireworkSDK, {
+  type PlayerDeckConfiguration,
+  type PlayerDeckMuteState,
 } from 'react-native-firework-sdk';
 
+import {
+  type PlayerDeckAddToCartTestResult,
+  PlayerDeckAddToCartTestResultLabels,
+  playerDeckAddToCartTestResultUsesDelay,
+} from '../models/PlayerDeckAddToCartTestResult';
+import HostAppService from '../utils/HostAppService';
 import CommonStyles from './CommonStyles';
 import ThumbnailPlayIconConfigurationFields, {
   type ThumbnailPlayIconAppearance,
@@ -30,6 +36,9 @@ export interface IPlayerDeckConfigurationModalProps {
 }
 
 const MuteStateLabels: PlayerDeckMuteState[] = ['default', 'unmuted'];
+const AddToCartTestResults = Object.keys(
+  PlayerDeckAddToCartTestResultLabels
+) as PlayerDeckAddToCartTestResult[];
 
 const PlayerDeckConfigurationModal = ({
   visible,
@@ -51,6 +60,18 @@ const PlayerDeckConfigurationModal = ({
   const [itemSpacing, setItemSpacing] = useState(16);
   const [contentPadding, setContentPadding] = useState(10);
   const [swapSubtitleButtons, setSwapSubtitleButtons] = useState(false);
+  const [showAddToCartButton, setShowAddToCartButton] = useState(false);
+  // Host-side state, not part of PlayerDeckConfiguration: whether
+  // onPlayerDeckAddToCart is registered and how it answers.
+  const [addToCartCallbackEnabled, setAddToCartCallbackEnabled] =
+    useState(true);
+  const [addToCartTestResult, setAddToCartTestResult] =
+    useState<PlayerDeckAddToCartTestResult>(
+      HostAppService.defaultPlayerDeckAddToCartTestResult
+    );
+  const [addToCartTestDelaySeconds, setAddToCartTestDelaySeconds] = useState(
+    HostAppService.defaultPlayerDeckAddToCartTestDelayMs / 1000
+  );
 
   const syncFromConfig = useCallback((config?: PlayerDeckConfiguration) => {
     setCornerRadius(config?.cornerRadius ?? 8);
@@ -67,13 +88,31 @@ const PlayerDeckConfigurationModal = ({
     setSwapSubtitleButtons(
       config?.subtitleConfiguration?.swapMuteAndSubtitleButtons ?? false
     );
+    setShowAddToCartButton(config?.showAddToCartButton ?? false);
+  }, []);
+
+  const syncAddToCartHostState = useCallback(() => {
+    const hostAppService = HostAppService.getInstance();
+    setAddToCartCallbackEnabled(
+      !!FireworkSDK.getInstance().shopping.onPlayerDeckAddToCart
+    );
+    setAddToCartTestResult(hostAppService.playerDeckAddToCartTestResult);
+    setAddToCartTestDelaySeconds(
+      hostAppService.playerDeckAddToCartTestDelayMs / 1000
+    );
   }, []);
 
   useEffect(() => {
     if (visible) {
       syncFromConfig(playerDeckConfiguration);
+      syncAddToCartHostState();
     }
-  }, [visible, playerDeckConfiguration, syncFromConfig]);
+  }, [
+    visible,
+    playerDeckConfiguration,
+    syncFromConfig,
+    syncAddToCartHostState,
+  ]);
 
   const handleSave = () => {
     const config: PlayerDeckConfiguration = {
@@ -98,12 +137,30 @@ const PlayerDeckConfigurationModal = ({
       subtitleConfiguration: {
         swapMuteAndSubtitleButtons: swapSubtitleButtons,
       },
+      showAddToCartButton,
     };
+
+    const hostAppService = HostAppService.getInstance();
+    hostAppService.playerDeckAddToCartTestResult = addToCartTestResult;
+    hostAppService.playerDeckAddToCartTestDelayMs =
+      addToCartTestDelaySeconds * 1000;
+    // Set before onSubmit re-renders the deck: button visibility is decided
+    // when each card binds.
+    FireworkSDK.getInstance().shopping.onPlayerDeckAddToCart =
+      addToCartCallbackEnabled
+        ? hostAppService.onPlayerDeckAddToCart
+        : undefined;
+
     onSubmit?.(config);
   };
 
   const handleReset = () => {
     syncFromConfig(defaultPlayerDeckConfiguration);
+    setAddToCartCallbackEnabled(true);
+    setAddToCartTestResult(HostAppService.defaultPlayerDeckAddToCartTestResult);
+    setAddToCartTestDelaySeconds(
+      HostAppService.defaultPlayerDeckAddToCartTestDelayMs / 1000
+    );
   };
 
   const handleCancel = () => {
@@ -183,6 +240,51 @@ const PlayerDeckConfigurationModal = ({
                 checked={enableFullScreen}
                 onPress={() => setEnableFullScreen((v) => !v)}
               />
+
+              <Text style={styles.groupHeader}>Add to Cart</Text>
+              <CheckBox
+                title="Show Add to Cart Button"
+                checked={showAddToCartButton}
+                onPress={() => setShowAddToCartButton((v) => !v)}
+              />
+              <CheckBox
+                title="Set onPlayerDeckAddToCart Callback"
+                checked={addToCartCallbackEnabled}
+                onPress={() => setAddToCartCallbackEnabled((v) => !v)}
+              />
+              {addToCartCallbackEnabled && (
+                <View style={styles.muteStateRow}>
+                  <Text style={styles.muteStateLabel}>Host Result:</Text>
+                  {AddToCartTestResults.map((result) => (
+                    <CheckBox
+                      key={result}
+                      title={PlayerDeckAddToCartTestResultLabels[result]}
+                      checkedIcon="dot-circle-o"
+                      uncheckedIcon="circle-o"
+                      checked={addToCartTestResult === result}
+                      onPress={() => setAddToCartTestResult(result)}
+                      containerStyle={styles.radioItem}
+                    />
+                  ))}
+                </View>
+              )}
+              {addToCartCallbackEnabled &&
+                playerDeckAddToCartTestResultUsesDelay(addToCartTestResult) && (
+                  <View style={styles.sliderRow}>
+                    <Text style={styles.sliderLabel}>
+                      Simulated Delay: {addToCartTestDelaySeconds}s
+                    </Text>
+                    <Slider
+                      minimumValue={0}
+                      maximumValue={15}
+                      step={1}
+                      value={addToCartTestDelaySeconds}
+                      onValueChange={(v) =>
+                        setAddToCartTestDelaySeconds(Math.round(v))
+                      }
+                    />
+                  </View>
+                )}
 
               <Text style={styles.groupHeader}>Appearance</Text>
               <View style={styles.sliderRow}>

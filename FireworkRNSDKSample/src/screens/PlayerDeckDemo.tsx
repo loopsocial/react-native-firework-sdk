@@ -39,6 +39,7 @@ const defaultDeckConfiguration: PlayerDeckConfiguration = {
   itemSpacing: 16,
   contentPadding: { top: 10, right: 10, bottom: 10, left: 10 },
   subtitleConfiguration: { swapMuteAndSubtitleButtons: false },
+  showAddToCartButton: false,
 };
 
 const defaultPlayerConfiguration: VideoPlayerConfiguration = {
@@ -72,6 +73,9 @@ const PlayerDeckDemo = () => {
   const [enablePip, setEnablePip] = useState(true);
   const [showDeckConfig, setShowDeckConfig] = useState(false);
   const [showPlayerConfig, setShowPlayerConfig] = useState(false);
+  // Bumped on every deck config save so the deck is rebuilt even when only
+  // host-side state changed, such as registering onPlayerDeckAddToCart.
+  const [deckRemountKey, setDeckRemountKey] = useState(0);
 
   const [deckConfiguration, setDeckConfiguration] =
     useState<PlayerDeckConfiguration>(defaultDeckConfiguration);
@@ -130,6 +134,7 @@ const PlayerDeckDemo = () => {
 
     return (
       <PlayerDeck
+        key={deckRemountKey}
         ref={playerDeckRef}
         style={styles.playerDeck}
         source={source as PlayerDeckSource}
@@ -208,6 +213,7 @@ const PlayerDeckDemo = () => {
         onRequestClose={() => setShowDeckConfig(false)}
         onSubmit={(config) => {
           setDeckConfiguration(config);
+          setDeckRemountKey((k) => k + 1);
           setTimeout(() => setShowDeckConfig(false), 0);
         }}
       />

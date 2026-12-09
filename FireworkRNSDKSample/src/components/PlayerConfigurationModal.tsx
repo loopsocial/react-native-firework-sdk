@@ -78,6 +78,7 @@ type PlayerConfigurationFormData = {
   scrollDirection?: number;
   isArrowButtonVisible?: boolean;
   showMoreButton?: boolean;
+  enableLivestreamRedesign?: boolean;
   shareButtonPosition?: number;
 };
 
@@ -377,6 +378,10 @@ const PlayerConfigurationModal = ({
         setValue('isArrowButtonVisible', configuration.isArrowButtonVisible);
 
         setValue('showMoreButton', configuration.showMoreButton);
+        setValue(
+          'enableLivestreamRedesign',
+          configuration.enableLivestreamRedesign
+        );
         if (configuration.shareButtonPosition) {
           const shareButtonPositionIndex = ShareButtonPositionList.indexOf(
             configuration.shareButtonPosition
@@ -527,6 +532,10 @@ const PlayerConfigurationModal = ({
 
       if (typeof data.showMoreButton === 'boolean') {
         configuration.showMoreButton = data.showMoreButton;
+      }
+
+      if (typeof data.enableLivestreamRedesign === 'boolean') {
+        configuration.enableLivestreamRedesign = data.enableLivestreamRedesign;
       }
 
       configuration.shareButtonPosition =
@@ -702,6 +711,24 @@ const PlayerConfigurationModal = ({
               );
             }}
             name="showMoreButton"
+          />
+        </View>
+      </View>
+      <View style={styles.formItemRow}>
+        <View style={{ ...styles.formItem }}>
+          <Controller
+            control={control}
+            render={({ field: { onChange, value } }) => {
+              return (
+                <CheckBox
+                  center
+                  title={`Enable livestream${'\n'}redesign`}
+                  checked={value}
+                  onPress={() => onChange(!value)}
+                />
+              );
+            }}
+            name="enableLivestreamRedesign"
           />
         </View>
       </View>
