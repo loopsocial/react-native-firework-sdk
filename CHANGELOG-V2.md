@@ -1,5 +1,53 @@
 # CHANGELOG
 
+## [2.23.0]
+
+### Added
+
+- Add offers to the modern (V2) livestream player for trailers, live broadcasts and replays, showing the product discounts, gifts, coupon codes and announcements set in Business portal
+- Add `enableLivestreamRedesign` to `VideoPlayerConfiguration` and `StoryBlockConfiguration` to opt in to the redesigned layout of the modern (V2) livestream player, with a compact pinned message card, swipe to clear the screen, new replay controls and a landscape layout. It is off by default
+- With `enableLivestreamRedesign` on, a story block embedded in a screen shows offers in trailers and replays, in a panel that opens inside the story block
+- Add a video quality menu, with a low-latency switch, to the livestream player
+- The chat input on the modern (V2) livestream player now shows a countdown when a viewer sends messages faster than the chat rate limit allows
+- Videos imported from Pinterest now show the Pinterest icon and the creator's username
+- On iOS, support iPhone Duo
+- Add one-tap Add to Cart on Player Deck product cards on iOS and Android. Set `PlayerDeckConfiguration.showAddToCartButton` to `true` and `VideoShopping.onPlayerDeckAddToCart` before the Player Deck renders, then return `'success'` or `'failure'` for each `PlayerDeckAddToCartEvent`. Several adds can run at once, and each card shows its own result. If the callback does not answer within 10 seconds, the button returns to idle without showing a result
+
+### Changed
+
+- Livestream flash deals now follow their start and end times and the changes the host makes during the broadcast
+- Imported TikTok, Instagram, YouTube and Pinterest videos now follow the Social Attribution and Navigation Enabled settings in Business portal
+- On iOS, ads come only from FWAI interstitial and in-feed placements and from direct ads. Ad settings that use client side (CSAI) or server side (SSAI) insertion no longer show ads
+- On Android, upgrade the Firework Android SDK to 6.38.0
+- On Android, Glide is now the default image loader, so `FWReactNativeSDK.setImageLoader(...)` and the `com.firework.external.imageloading:glide` dependency are optional
+- On Android, the SDK no longer clears Glide's disk cache, which also held images cached by your app
+- On Android, `openVideoPlayer` with a share link that contains `fw_video` and `fw_channel` now opens only the shared video, as on iOS
+- On Android, prices shown with a currency code now have a space between the code and the amount, for example `AED 59.00`
+- On Android, the SDK's fullscreen player activities are no longer exported, so other apps cannot start them. If your app's `AndroidManifest.xml` redeclares `com.firework.player.pager.PlayerActivity` with `android:exported="true"`, remove that attribute, or the manifest merge fails
+- On Android, the SDK no longer depends on `kotlin-reflect`. Add it to your app if your app uses it
+- On Android, video feed and Player Deck cards no longer fade in when they are added or updated
+
+### Removed
+
+- On Android, remove the Agora multi-host livestream player. Remove the `com.firework.external.livestream:multiHostPlayer` dependency and `MultiHostLivestreamPlayerInitializer` from your app. Agora livestreams now play through `singleHostPlayer`
+
+### Fixed
+
+- On iOS, tapping the 10-second skip buttons several times in a row now moves the video by the full amount, and the progress bar and time label move with each tap. Previously, on a slow connection, a run of quick taps moved the video by only 10 seconds
+- On iOS, skip buttons in livestream replays tapped before the video's duration has loaded are now ignored. Previously they jumped to the start of the replay
+- On iOS, the play button no longer stays stuck on its loading spinner after the progress bar is dragged again before the previous seek finishes
+- On iOS, short videos keep playing while the viewer types an answer to a question. Previously focusing the answer or email field paused the video, and on long videos the skip controls covered the question
+- On iOS, long social attribution usernames in the short video player now end with an ellipsis instead of being cut off
+- On iOS, a feed with `requiresAds` set no longer waits for the whole `adsFetchTimeout` when the ad request fails
+- On Android, fix a crash, `IllegalArgumentException: Tmp detached view should be removed from RecyclerView before it can be recycled`, when a `ScrollView` or `FlatList` with `removeClippedSubviews` clips a video feed or Player Deck
+- On Android, fix flash deal prices and coupons in livestreams, including coupons missing for deals created during the broadcast
+- On Android, fix a crash when a livestream product has a price that cannot be read
+- On Android, fix the livestream chat jumping to its first message after a viewer copies a coupon code
+- On Android, fix share links that contain only `fw_video` loading without end
+- On Android, fix a crash when a player activity is started without the SDK's launch data, for example by another app
+- On Android, fix a crash at startup when a custom image loader fails to clear its disk cache
+- On Android, product hydration requests no longer repeat a product ID when a product has several selected units
+
 ## [2.22.5]
 
 ### Fixed
